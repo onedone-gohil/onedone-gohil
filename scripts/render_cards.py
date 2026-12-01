@@ -180,9 +180,9 @@ AVATAR = ROOT / "art" / "avatar.webp"
 
 
 def dotline(t: dict, cx: float, y0: float, height: float, step: float) -> tuple[str, float]:
-    """The illustrated avatar redrawn on a grid: the black ink (outlines, beard,
-    brows) becomes scan lines, the coloured fills (hair, skin, shading) become
-    dots sized by how dark they are. The white backdrop is dropped."""
+    """The illustrated avatar redrawn on a fine grid: the black ink (outlines,
+    beard, brows, eyes) becomes thin scan lines, the fills (hair, skin, shading)
+    become small purple dots sized by how dark they are. No backdrop."""
     rgba = Image.open(AVATAR).convert("RGBA")
     src = Image.alpha_composite(Image.new("RGBA", rgba.size, "white"), rgba).convert("L")
     src = src.crop(src.point(lambda v: 255 if v < 215 else 0).getbbox())
@@ -196,26 +196,27 @@ def dotline(t: dict, cx: float, y0: float, height: float, step: float) -> tuple[
         segs, dots, run = [], [], None
         for i in range(cols_n + 1):
             lum = px[i, j] / 255 if i < cols_n else 1.0
-            if lum < 0.11:
+            if lum < 0.12:
                 run = i if run is None else run
                 continue
             if run is not None:
                 xa, xb = x0 + run * step + step / 2, x0 + (i - 1) * step + step / 2
                 segs.append(f"M{xa:.1f} {y:.1f}H{xb:.1f}")
                 run = None
-            if i == cols_n or lum > 0.9:
+            if i == cols_n or lum > 0.93:
                 continue
-            r = step * 0.5 * math.sqrt(max(0.0, min(1.0, (0.86 - lum) / 0.8)))
-            if r >= 0.45:
+            r = step * 0.5 * math.sqrt(max(0.0, min(1.0, (0.88 - lum) / 0.8)))
+            if r >= step * 0.14:
                 dots.append(f'<circle cx="{x0 + i*step + step/2:.1f}" cy="{y:.1f}" r="{r:.2f}"/>')
         if not segs and not dots:
             continue
-        last = 0.3 + j * 0.016
+        last = 0.3 + j * 0.011
         if segs:
-            out.append(f'<path class="hl" d="{"".join(segs)}" stroke="{t["ink"]}" stroke-width="{step*0.62:.2f}" '
+            out.append(f'<path class="hl" d="{"".join(segs)}" stroke="{t["ink"]}" stroke-width="{step*0.55:.2f}" '
                        f'stroke-linecap="round"{d(last)}/>')
         if dots:
-            out.append(f'<g class="hr" fill="{t["primary"]}" fill-opacity="{.4 if t is THEMES["dark"] else .6}"{d(last + 0.12)}>{"".join(dots)}</g>')
+            out.append(f'<g class="hr" fill="{t["primary"]}" fill-opacity="{.45 if t is THEMES["dark"] else .65}"'
+                       f'{d(last + 0.1)}>{"".join(dots)}</g>')
     return f'<g fill="none">{"".join(out)}</g>', last + 0.6
 
 
@@ -246,12 +247,10 @@ def hero(theme: str) -> str:
     intro1 = fz.use("Geist", "I design AI-native products, ship them in React,")
     intro2 = fz.use("Geist", "and rebuild my own workflow every time the tools")
     intro3 = fz.use("Geist", "get better. Lately that is most weeks.")
-    url = fz.use("Geist", "VANDANGOHIL.COM")
     city = fz.use("Geist", "OAKLAND, CA")
 
     lead_w = measure(lead, "Denton", 30, 0.4)
-    url_w = measure(url, "Geist", 12, 12 * 0.1)
-    portrait, portrait_end = dotline(t, 704, 62, 300, 4.6)
+    portrait, portrait_end = dotline(t, 704, 48, 324, 2.9)
 
     roles = "".join(
         f'<text class="dn role" x="{L + lead_w + 9:.1f}" y="292" font-size="30" letter-spacing=".4" fill="{t["primary"]}"'
@@ -286,11 +285,6 @@ def hero(theme: str) -> str:
 {roles}
 <g class="r gs" font-size="15" fill="{t['body']}"{d(.7)}>
   <text x="{L}" y="332">{intro1}</text><text x="{L}" y="354">{intro2}</text><text x="{L}" y="376">{intro3}</text>
-</g>
-<g class="f"{d(max(1.1, portrait_end))}>
-  <rect x="{W-38-url_w-40}" y="368" width="{url_w+40}" height="28" rx="14" fill="{t['bg']}" stroke="{t['border']}"/>
-  <text class="gm" x="{W-38-url_w-26}" y="386.5" font-size="12" fill="{t['text']}">{url}</text>
-  {arrow(W-38-22, 377, 7, t['primary'], width=1.5)}
 </g>
 """
     alt = (
@@ -586,7 +580,7 @@ def impact(theme: str) -> str:
     head = (
         f'<g class="f"{d(0)}><circle cx="38" cy="47" r="3.5" fill="{t["primary"]}"/>'
         f'{label(fz, "IMPACT AT SAPLING CRM", 50, 51.5, t["text"])}'
-        f'{label(fz, "MEASURED IN PRODUCTION, 2025 TO 2026", W - 38, 51.5, t["sub"], "end")}</g>'
+        f'</g>'
         f'<line class="bx" x1="{INSET}" y1="{top + .5}" x2="{W - INSET}" y2="{top + .5}" stroke="{t["border"]}"{d(.1)}/>'
     )
     body = card(t, W, H) + head + "".join(cols)
@@ -712,8 +706,6 @@ def main() -> None:
             (0.9, "impact", lambda: impact(theme)),
             (1.3, "title-work", lambda: section(theme, "Recent work", "ALL CASE STUDIES")),
             (1.45, "work-orchid", lambda: feature(theme)),
-            (1.7, "work-reports", lambda: half(0, HALVES[0], theme)),
-            (1.7, "work-sapling", lambda: half(1, HALVES[1], theme)),
             (2.0, "footer", lambda: footer(theme)),
         ]:
             BASE[0] = start
