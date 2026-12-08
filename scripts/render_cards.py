@@ -697,16 +697,14 @@ def main() -> None:
     for old in OUT.glob("*.svg"):
         old.unlink()
     print("rendering cards" + (" (static)" if STATIC else ""))
-    cal = contributions()
     for theme in THEMES:
         # Each card starts a little later than the one above, so the page plays top to bottom.
         for start, name, fn in [
             (0.0, "hero", lambda: hero(theme)),
-            (0.5, "heatmap", lambda: heatmap(theme, cal)),
-            (0.9, "impact", lambda: impact(theme)),
-            (1.3, "title-work", lambda: section(theme, "Recent work", "ALL CASE STUDIES")),
-            (1.45, "work-orchid", lambda: feature(theme)),
-            (2.0, "footer", lambda: footer(theme)),
+            # The contribution count was a frozen snapshot that went stale;
+            # GitHub's own live graph sits right under the README anyway.
+            (0.5, "impact", lambda: impact(theme)),
+            (0.9, "footer", lambda: footer(theme)),
         ]:
             BASE[0] = start
             write(f"{name}-{theme}.svg", fn())
